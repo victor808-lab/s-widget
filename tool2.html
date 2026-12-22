@@ -19,8 +19,22 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); padding: 10px; font-size: 13px; }
 
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
-  .card-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  /* Tabs giống giao diện mẫu */
+  .tabs {
+    display: flex; gap: 6px; margin-bottom: 10px;
+    border-bottom: 1px solid var(--border); padding-bottom: 8px;
+  }
+  .tab-btn {
+    flex: 1; padding: 7px 10px; background: var(--card); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+    font-weight: 600; font-size: 12px; transition: 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); border-color: #444d56; }
+  .tab-btn.active { background: var(--accent); color: #0b1411; border-color: var(--accent); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
 
   input[type="text"], input[type="number"] {
     background: var(--bg); border: 1px solid var(--border); color: var(--text);
@@ -48,7 +62,7 @@
   .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
   .add-row { display: flex; gap: 6px; margin-bottom: 8px; }
   .add-row input { flex: 1; }
-  .todo-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+  .todo-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
   .todo-item {
     display: flex; align-items: center; gap: 6px; padding: 6px 8px;
     background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
@@ -66,12 +80,12 @@
 
   /* Timer */
   .timer-display {
-    font-size: 38px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums;
-    padding: 8px 0; letter-spacing: 1.5px; color: var(--accent);
+    font-size: 40px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums;
+    padding: 12px 0; letter-spacing: 1.5px; color: var(--accent);
   }
   .timer-display.warning { color: var(--warn); }
   .timer-display.expired { color: var(--danger); }
-  .preset-row { display: flex; gap: 5px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .preset-row { display: flex; gap: 5px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
   .timer-controls { display: flex; gap: 6px; justify-content: center; }
 
   /* Alert Overlay khi hết giờ */
@@ -102,52 +116,55 @@
 </head>
 <body>
 
-  <!-- PHẦN 1: CHECKLIST (THÊM / SỬA / XÓA) -->
-  <div class="card">
-    <div class="card-title">
-      <span>✅ Checklist công việc</span>
-      <span class="sync-badge"><i class="dot" id="sync-dot"></i><span id="sync-text">Đang kết nối...</span></span>
-    </div>
+  <!-- THANH CHUYỂN 2 TAB RIÊNG BIỆT -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('checklist', this)">✅ Checklist</button>
+    <button class="tab-btn" onclick="switchTab('timer', this)">⏱️ Đếm ngược</button>
+  </div>
 
-    <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted);">
-      <span>Tiến độ</span>
-      <span id="progress-text">0/0 (0%)</span>
-    </div>
-    <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+  <!-- TAB 1: CHECKLIST (THÊM / SỬA / XÓA) -->
+  <div id="checklist" class="panel active">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted);">
+        <span class="sync-badge"><i class="dot" id="sync-dot"></i><span id="sync-text">Đang kết nối...</span></span>
+        <span id="progress-text">0/0 (0%)</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
 
-    <div class="add-row">
-      <input type="text" id="todo-input" placeholder="Thêm đầu việc mới..." onkeydown="if(event.key==='Enter') addTodo()">
-      <button class="btn btn-primary" onclick="addTodo()">Thêm</button>
-    </div>
+      <div class="add-row">
+        <input type="text" id="todo-input" placeholder="Thêm đầu việc mới..." onkeydown="if(event.key==='Enter') addTodo()">
+        <button class="btn btn-primary" onclick="addTodo()">Thêm</button>
+      </div>
 
-    <div class="todo-list" id="todo-list"></div>
+      <div class="todo-list" id="todo-list"></div>
 
-    <div class="footer-actions">
-      <button class="btn btn-ghost" onclick="copyChecklistReport()">📋 Copy báo cáo</button>
-      <button class="btn btn-danger" onclick="resetDone()">Xóa mục đã xong</button>
+      <div class="footer-actions">
+        <button class="btn btn-ghost" onclick="copyChecklistReport()">📋 Copy báo cáo</button>
+        <button class="btn btn-danger" onclick="resetDone()">Xóa mục đã xong</button>
+      </div>
     </div>
   </div>
 
-  <!-- PHẦN 2: ĐỒNG HỒ ĐẾM NGƯỢC & CÂU NHẮC -->
-  <div class="card">
-    <div class="card-title"><span>⏱️ Đồng hồ đếm ngược</span></div>
+  <!-- TAB 2: ĐỒNG HỒ ĐẾM NGƯỢC & CÂU NHẮC -->
+  <div id="timer" class="panel">
+    <div class="card">
+      <input type="text" id="timer-msg" placeholder="Nhập câu nhắc khi hết giờ (VD: Bàn giao ca / Check API)" style="width:100%; margin-bottom:6px; text-align:center;">
+      <div class="timer-display" id="timer-display">15:00</div>
 
-    <input type="text" id="timer-msg" placeholder="Nhập câu nhắc khi hết giờ (VD: Bàn giao ca / Check API)" style="width:100%; margin-bottom:6px; text-align:center;">
-    <div class="timer-display" id="timer-display">15:00</div>
+      <div class="preset-row">
+        <button class="btn btn-ghost" onclick="setTimer(1)">1p</button>
+        <button class="btn btn-ghost" onclick="setTimer(5)">5p</button>
+        <button class="btn btn-ghost" onclick="setTimer(15)">15p</button>
+        <button class="btn btn-ghost" onclick="setTimer(30)">30p</button>
+        <button class="btn btn-ghost" onclick="setTimer(60)">1h</button>
+        <input type="number" id="custom-min" placeholder="Phút" style="width:58px;" min="1" max="999">
+        <button class="btn btn-ghost" onclick="setCustomTimer()">Đặt</button>
+      </div>
 
-    <div class="preset-row">
-      <button class="btn btn-ghost" onclick="setTimer(1)">1p</button>
-      <button class="btn btn-ghost" onclick="setTimer(5)">5p</button>
-      <button class="btn btn-ghost" onclick="setTimer(15)">15p</button>
-      <button class="btn btn-ghost" onclick="setTimer(30)">30p</button>
-      <button class="btn btn-ghost" onclick="setTimer(60)">1h</button>
-      <input type="number" id="custom-min" placeholder="Phút" style="width:58px;" min="1" max="999">
-      <button class="btn btn-ghost" onclick="setCustomTimer()">Đặt</button>
-    </div>
-
-    <div class="timer-controls">
-      <button class="btn btn-primary" id="start-btn" onclick="toggleTimer()">▶ Bắt đầu</button>
-      <button class="btn btn-ghost" onclick="resetTimer()">↺ Đặt lại</button>
+      <div class="timer-controls">
+        <button class="btn btn-primary" id="start-btn" onclick="toggleTimer()">▶ Bắt đầu</button>
+        <button class="btn btn-ghost" onclick="resetTimer()">↺ Đặt lại</button>
+      </div>
     </div>
   </div>
 
@@ -164,12 +181,20 @@
   <div class="toast" id="toast">Đã copy!</div>
 
 <script>
+  // --- CHUYỂN TAB ---
+  function switchTab(id, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
   // ===== CẤU HÌNH FIREBASE ĐỒNG BỘ CHECKLIST =====
   const FIREBASE_URL = "https://sable-widget-default-rtdb.asia-southeast1.firebasedatabase.app";
   const DB_PATH = `${FIREBASE_URL}/sable_checklist.json`;
 
   let todos = [];
-  let editingIdx = -1; // Đang sửa dòng nào (-1 = không sửa)
+  let editingIdx = -1;
 
   function showToast(msg) {
     const t = document.getElementById('toast');
@@ -184,7 +209,7 @@
   }
 
   async function fetchTodos() {
-    if (editingIdx !== -1) return; // Tạm dừng ghi đè khi người dùng đang gõ sửa
+    if (editingIdx !== -1) return;
     try {
       const res = await fetch(DB_PATH);
       if (!res.ok) throw new Error();
@@ -393,7 +418,7 @@
     document.getElementById('alert-msg-text').textContent = customMsg || 'Đã hết thời gian! Hãy kiểm tra công việc của bạn.';
     document.getElementById('alert-overlay').classList.add('show');
     playBeep();
-    beepInterval = setInterval(playBeep, 2000); // Kêu nhắc lại mỗi 2 giây tới khi bấm tắt
+    beepInterval = setInterval(playBeep, 2000);
   }
 
   function dismissAlert() {
