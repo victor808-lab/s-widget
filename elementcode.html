@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Element / Sable HTML 訊息產生器</title>
+  <style>
+    :root {
+      --bg: #15191e;
+      --card: #1e242b;
+      --input-bg: #12161b;
+      --border: #2e3640;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #0dbd8b;
+      --accent-hover: #0aa377;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 8px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+    h2 {
+      color: #fff;
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 工具列整體排版 - 適配 Sable 側邊欄 */
+    .toolbar-container {
+      background: var(--card);
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .toolbar-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--input-bg);
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      flex: 1 1 auto;
+      justify-content: space-between;
+    }
+    .group-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* 自訂顏色方塊與 HEX 顯示 */
+    .color-block-trigger {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #222831;
+      padding: 2px 6px 2px 3px;
+      border-radius: 4px;
+      border: 1px solid #3c4450;
+      cursor: pointer;
+    }
+    .color-box-preview {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .hex-code-text {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .btn-tool {
+      background-color: #28303a;
+      color: var(--text);
+      border: 1px solid #3a434f;
+      padding: 4px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+    .btn-tool:hover { background-color: #353f4b; }
+    .btn-tool.apply-btn { background-color: #1f2d3d; border-color: #36495c; font-weight: 600; padding: 3px 7px; }
+    .btn-tool.apply-btn:hover { background-color: #2b3f54; }
+    .btn-tool.h3-btn { color: #6699FF; }
+    .btn-tool.tag-btn { color: #50FA7B; border-color: rgba(80, 250, 123, 0.55); }
+    .btn-tool.code-inline { background-color: #242620; color: #e6db74; border-color: #5c5847; font-family: monospace; }
+    .btn-tool.table-btn { background-color: #0b4a59; color: #e0f2fe; border-color: #0a9396; font-weight: 600; }
+    .btn-tool.details-btn { background-color: #342450; color: #d8b4fe; border-color: #7e22ce; font-weight: 600; }
+    .btn-tool.callout-btn { background-color: #423000; color: #F9AB00; border-color: rgba(249, 171, 0, 0.65); font-weight: 600; }
+    .btn-tool.callout-btn:hover { background-color: #574000; }
+    .btn-tool.twocol-btn { background-color: #113545; color: #64d2ff; border-color: rgba(14, 165, 233, 0.65); font-weight: 600; }
+    .btn-tool.twocol-btn:hover { background-color: #17475d; }
+    .btn-tool.tree-btn { background-color: #143628; color: #4ade80; border-color: rgba(34, 197, 94, 0.6); font-weight: 600; }
+    .btn-tool.tree-btn:hover { background-color: #1b4a37; }
+
+    textarea {
+      width: 100%;
+      height: 150px;
+      background-color: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12.5px;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      resize: vertical;
+      line-height: 1.45;
+      outline: none;
+    }
+    textarea:focus { border-color: var(--accent); }
+
+    .action-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .btn-generate {
+      flex: 1;
+      background-color: var(--accent);
+      color: #0b1411;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+      transition: 0.15s;
+    }
+    .btn-generate:hover { background-color: var(--accent-hover); }
+    .copy-btn {
+      flex: 1;
+      background-color: #2c3440;
+      color: #fff;
+      border: 1px solid #3f4856;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12.5px;
+      transition: background-color 0.2s;
+      margin-top: 6px;
+      width: 100%;
+    }
+    .copy-btn:hover { background-color: #3a4452; }
+    .copy-btn.copied { background-color: var(--accent); color: #0b1411; border-color: var(--accent); }
+
+    label {
+      font-weight: 600;
+      margin-top: 10px;
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .preview {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      min-height: 60px;
+      max-height: 220px;
+      overflow: auto;
+      line-height: 1.5;
+      word-break: break-word;
+      font-size: 12.5px;
+    }
+    .preview table { border-collapse: collapse; margin: 6px 0; text-align: left; }
+    .preview th, .preview td { border: 1px solid #444d56; padding: 5px 8px; vertical-align: top; }
+    .preview th { background-color: #28303a; text-align: center; }
+    .preview blockquote {
+      border-left: 3px solid var(--accent);
+      margin: 6px 0;
+      padding: 4px 10px;
+      color: #c9d1d9;
+      background: #171c22;
+    }
+    .preview pre {
+      background: #12161b;
+      color: #f0f6fc;
+      padding: 8px;
+      border-radius: 4px;
+      overflow-x: auto;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      line-height: 1.4;
+      font-size: 12px;
+    }
+    .preview details { margin: 0; padding: 0; }
+    .preview summary { cursor: pointer; font-weight: 500; color: var(--text); user-select: none; }
+    .preview a { color: #6699FF; text-decoration: underline; }
+
+    /* Modal 通用彈窗樣式 - 適配窄螢幕 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.78);
+      justify-content: center;
+      align-items: center;
+      padding: 8px;
+      z-index: 1000;
+    }
+    .modal {
+      background: var(--card);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #3d4652;
+      width: 100%;
+      max-width: 440px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal h3 { margin: 0 0 8px 0; color: #fff; font-size: 14px; }
+    .input-field {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    .input-field:focus { border-color: var(--accent); }
+    .hex-input-group {
+      display: flex;
+      gap: 6px;
+      margin: 6px 0 8px 0;
+      align-items: center;
+    }
+    .hex-input-group input[type="text"] {
+      flex: 1;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 12.5px;
+    }
+    .hex-input-group input[type="color"] {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .preset-colors {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .preset-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.25);
+      cursor: pointer;
+    }
+    .callout-presets {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .callout-preset-chip {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      border: 1px solid #3d4652;
+      background: var(--input-bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .callout-preset-chip:hover { background: #28303a; }
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    @media (max-width: 460px) {
+      .two-col-grid { grid-template-columns: 1fr; }
+    }
+    .col-box {
+      background: var(--input-bg);
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .tree-preview-box {
+      background: #0f1317;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 8px;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 11.5px;
+      color: #4ade80;
+      white-space: pre;
+      overflow-x: auto;
+      height: 130px;
+      line-height: 1.4;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    #tableEditorContainer {
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    .table-editor { border-collapse: collapse; width: 100%; min-width: 280px; }
+    .table-editor th, .table-editor td { border: 1px solid #444d56; padding: 0; }
+    .table-editor th { background: #28303a; }
+    .table-editor input {
+      width: 100%;
+      min-width: 60px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 6px 5px;
+      text-align: center;
+      font-size: 12px;
+    }
+    .table-editor input:focus { background: #353f4b; outline: none; }
+  </style>
+</head>
+<body>
+
+  <h2>Element / Sable HTML 格式化編輯器</h2>
+
+  <!-- 工具列 -->
+  <div class="toolbar-container">
+    <div class="toolbar-row">
+      <div class="toolbar-group">
+        <span class="group-label">字色</span>
+        <div class="color-block-trigger" onclick="openColorModal('text')">
+          <div id="textBoxPreview" class="color-box-preview" style="background:#FFD700;"></div>
+          <span id="textColorHex" class="hex-code-text">#FFD700</span>
+        </div>
+        <button class="btn-tool apply-btn" onclick="applyCustomColor()">套用</button>
+      </div>
+
+      <div class="toolbar-group">
+        <span class="group-label">H3</span>
+        <div class="color-block-trigger" onclick="openColorModal('h3')">
+          <div id="h3BoxPreview" class="color-box-preview" style="background:#6699FF;"></div>
+          <span id="h3ColorHex" class="hex-code-text">#6699FF</span>
+        </div>
+        <button class="btn-tool apply-btn h3-btn" onclick="applyCustomH3()">套用</button>
+      </div>
+
+      <div class="toolbar-group">
+        <span class="group-label">暗底</span>
+        <div class="color-block-trigger" onclick="openColorModal('tag')">
+          <div id="tagBoxPreview" class="color-box-preview" style="background:#50FA7B;"></div>
+          <span id="tagColorHex" class="hex-code-text">#50FA7B</span>
+        </div>
+        <button class="btn-tool apply-btn tag-btn" id="tagBtn" onclick="applyCustomCodeTag()">套用</button>
+      </div>
+    </div>
+
+    <div class="toolbar-row">
+      <button class="btn-tool" onclick="applyWrap('<b>', '</b>')"><b>B 粗體</b></button>
+      <button class="btn-tool" onclick="applyWrap('<i>', '</i>')"><i>I 斜體</i></button>
+      <button class="btn-tool" onclick="applyWrap('<del>', '</del>')"><s>S 刪除線</s></button>
+      <button class="btn-tool code-inline" onclick="applyWrap('<code>', '</code>')">&lt;/&gt; 單行</button>
+      <button class="btn-tool" onclick="openBlockCodeModal()">&lt;pre&gt; 區塊</button>
+      <button class="btn-tool" onclick="applyWrap('<blockquote>', '</blockquote>')">”” 引用</button>
+      <button class="btn-tool" onclick="openLinkModal()">🔗 連結</button>
+      <button class="btn-tool details-btn" onclick="openDetailsModal()">▶ 折疊</button>
+      <button class="btn-tool callout-btn" onclick="openCalloutModal()">┃ 提示框</button>
+      <button class="btn-tool twocol-btn" onclick="openTwoColModal()">◫ 雙欄</button>
+      <button class="btn-tool tree-btn" onclick="openTreeModal()">🌲 樹狀</button>
+      <button class="btn-tool table-btn" onclick="openTableModal()">表格</button>
+      <button class="btn-tool" onclick="insertHr()">分隔線</button>
+    </div>
+  </div>
+
+  <!-- 輸入框 -->
+  <textarea id="inputText" placeholder="請在此貼上文字，選取文字後點擊上方按鈕套用格式..."></textarea>
+
+  <div class="action-bar">
+    <button class="btn-generate" onclick="generateOutput()">生成 /html 指令</button>
+  </div>
+
+  <!-- 即時預覽 -->
+  <label>畫面預覽（折疊區塊可直接點擊測試展開）：</label>
+  <div id="preview" class="preview"></div>
+
+  <!-- 輸出區塊 -->
+  <label>生成的完整指令（直接貼入 Element / Sable 發送）：</label>
+  <textarea id="outputText" readonly style="height: 75px; font-family: monospace;" onclick="this.select()"></textarea>
+  <button id="copyBtn" class="copy-btn" onclick="copyOutput()">複製指令</button>
+
+  <!-- 1. HEX 色盤彈窗 Modal -->
+  <div id="colorModal" class="modal-overlay">
+    <div class="modal" style="max-width:320px;">
+      <h3 id="colorModalTitle">選擇 HEX 顏色</h3>
+      <div class="hex-input-group">
+        <input type="text" id="modalHexInput" placeholder="#FFFFFF" maxlength="7" oninput="syncPickerFromHex(this.value)">
+        <input type="color" id="modalNativePicker" oninput="syncHexFromPicker(this.value)">
+      </div>
+      <p style="font-size:11px; color:var(--muted); margin:0 0 6px 0;">快速預設色：</p>
+      <div class="preset-colors">
+        <div class="preset-btn" style="background:#50FA7B" onclick="setHexValue('#50FA7B')"></div>
+        <div class="preset-btn" style="background:#FFD700" onclick="setHexValue('#FFD700')"></div>
+        <div class="preset-btn" style="background:#FF5555" onclick="setHexValue('#FF5555')"></div>
+        <div class="preset-btn" style="background:#6699FF" onclick="setHexValue('#6699FF')"></div>
+        <div class="preset-btn" style="background:#33CC66" onclick="setHexValue('#33CC66')"></div>
+        <div class="preset-btn" style="background:#FF9900" onclick="setHexValue('#FF9900')"></div>
+        <div class="preset-btn" style="background:#CC99FF" onclick="setHexValue('#CC99FF')"></div>
+        <div class="preset-btn" style="background:#FFFFFF" onclick="setHexValue('#FFFFFF')"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-tool" onclick="closeColorModal()">取消</button>
+        <button class="btn-tool apply-btn" onclick="confirmColorSelect()">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 超連結 Modal -->
+  <div id="linkModal" class="modal-overlay">
+    <div class="modal" style="max-width:340px;">
+      <h3>插入超連結</h3>
+      <label style="margin-top:0;">顯示文字：</label>
+      <input type="text" id="linkText" class="input-field" placeholder="例如：點此查看歷史紀錄">
+      <label style="margin-top:0;">網址 (URL)：</label>
+      <input type="text" id="linkUrl" class="input-field" placeholder="https://example.com">
+      <div class="modal-actions">
+        <button class="btn-tool" onclick="closeLinkModal()">取消</button>
+        <button class="btn-tool apply-btn" onclick="confirmInsertLink()">確定插入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 程式碼區塊 Modal -->
+  <div id="codeModal" class="modal-overlay">
+    <div class="modal">
+      <h3>插入多行程式碼區塊</h3>
+      <textarea id="blockCodeInput" class="input-field" style="height:110px;" placeholder="請貼上多行程式碼..."></textarea>
+      <div class="modal-actions">
+        <button class="btn-tool" onclick="closeBlockCodeModal()">取消</button>
+        <button class="btn-tool apply-btn" onclick="confirmInsertBlockCode()">確定插入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 表格 Modal -->
+  <div id="tableModal" class="modal-overlay">
+    <div class="modal" style="max-width:96vw;">
+      <h3>視覺化表格建立器</h3>
+      <p style="color:var(--muted); font-size:11.5px; margin:0 0 6px 0;">直接在儲存格點擊輸入文字：</p>
+      <div id="tableEditorContainer"></div>
+      <div class="modal-actions" style="justify-content: space-between;">
+        <div style="display:flex; gap:5px;">
+          <button class="btn-tool" onclick="addTableRow()">+ 列</button>
+          <button class="btn-tool" onclick="addTableCol()">+ 欄</button>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="btn-tool" onclick="closeTableModal()">取消</button>
+          <button class="btn-tool table-btn" onclick="confirmInsertTable()">插入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 折疊區塊 Modal -->
+  <div id="detailsModal" class="modal-overlay">
+    <div class="modal">
+      <h3>插入折疊區塊 (Collapsible Section)</h3>
+      <label style="margin-top:0;">折疊標題（顯示於 ▶ 右側）：</label>
+      <input type="text" id="detailsSummary" class="input-field" placeholder="例如：第一點">
+      <label style="margin-top:0;">展開內容（支援多行文字與 HTML 標籤）：</label>
+      <textarea id="detailsContent" class="input-field" style="height: 100px;" placeholder="例如：ABCD"></textarea>
+      <div class="modal-actions">
+        <button class="btn-tool" onclick="closeDetailsModal()">取消</button>
+        <button class="btn-tool details-btn" onclick="confirmInsertDetails()">確定插入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 提示框 (Callout Box) Modal -->
+  <div id="calloutModal" class="modal-overlay">
+    <div class="modal">
+      <h3>插入帶色條提示框 (Callout Box)</h3>
+      <label style="margin-top:0;">快速套用情境樣式：</label>
+      <div class="callout-presets">
+        <button class="callout-preset-chip" style="border-color:#F9AB00; color:#F9AB00;" onclick="setCalloutPreset('#F9AB00', 'LƯU Ý QUAN TRỌNG')">⚠️ 重要提醒</button>
+        <button class="callout-preset-chip" style="border-color:#F44336; color:#F44336;" onclick="setCalloutPreset('#F44336', '🚨 KHẨN CẤP')">🚨 緊急警告</button>
+        <button class="callout-preset-chip" style="border-color:#4CAF50; color:#4CAF50;" onclick="setCalloutPreset('#4CAF50', '✅ HOÀN TẤT')">✅ 完成通知</button>
+        <button class="callout-preset-chip" style="border-color:#2196F3; color:#2196F3;" onclick="setCalloutPreset('#2196F3', 'ℹ️ THÔNG TIN')">ℹ️ 一般資訊</button>
+      </div>
+
+      <label style="margin-top:4px;">色條與標題顏色 (HEX)：</label>
+      <div class="hex-input-group">
+        <input type="text" id="calloutHexInput" value="#F9AB00" maxlength="7" oninput="syncCalloutPicker(this.value)">
+        <input type="color" id="calloutNativePicker" value="#F9AB00" oninput="syncCalloutHex(this.value)">
+      </div>
+
+      <label style="margin-top:0;">提示框標題（自動加上 ┃ 色條與粗體）：</label>
+      <input type="text" id="calloutTitleInput" class="input-field" placeholder="例如：LƯU Ý QUAN TRỌNG">
+
+      <label style="margin-top:0;">提示框內容（支援換行與 HTML 標籤）：</label>
+      <textarea id="calloutContentInput" class="input-field" style="height: 90px;" placeholder="例如：Hệ thống bảo trì từ <b>02:00 – 04:00</b> sáng mai."></textarea>
+
+      <div class="modal-actions">
+        <button class="btn-tool" onclick="closeCalloutModal()">取消</button>
+        <button class="btn-tool callout-btn" onclick="confirmInsertCallout()">確定插入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. 雙欄對照框 (2-Column Comparison) Modal -->
+  <div id="twoColModal" class="modal-overlay">
+    <div class="modal" style="max-width: 520px;">
+      <h3>插入雙欄並排對照框</h3>
+      <label style="margin-top:0;">快速範本切換：</label>
+      <div class="callout-presets">
+        <button class="callout-preset-chip" onclick="setTwoColPreset('✅ Nên làm:', 'Kiểm tra kỹ log\nCập nhật trạng thái', '❌ Tránh làm:', 'Bỏ qua cảnh báo\nXóa dữ liệu gốc')">✅ 建議 / ❌ 避免</button>
+        <button class="callout-preset-chip" onclick="setTwoColPreset('📌 現況說明：', '已完成介面調整\n測試環境已部署', '🎯 後續待辦：', '執行回歸測試\n確認正式機排程')">📌 現況 / 🎯 待辦</button>
+        <button class="callout-preset-chip" onclick="setTwoColPreset('🟢 優點分析：', '執行速度快\n相容性高', '🔴 注意事項：', '需手動更新設定\n注意版本相依性')">🟢 優點 / 🔴 注意</button>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="col-box">
+          <label style="margin-top:0; color:#50FA7B;">左欄標題：</label>
+          <input type="text" id="leftColTitle" class="input-field" value="✅ Nên làm:">
+          <label style="margin-top:0;">左欄項目（每行一項）：</label>
+          <textarea id="leftColItems" class="input-field" style="height: 85px; margin-bottom: 0;">Kiểm tra kỹ log
+Cập nhật trạng thái</textarea>
+        </div>
+        <div class="col-box">
+          <label style="margin-top:0; color:#FF5555;">右欄標題：</label>
+          <input type="text" id="rightColTitle" class="input-field" value="❌ Tránh làm:">
+          <label style="margin-top:0;">右欄項目（每行一項）：</label>
+          <textarea id="rightColItems" class="input-field" style="height: 85px; margin-bottom: 0;">Bỏ qua cảnh báo
+Xóa dữ liệu gốc</textarea>
+        </div>
+      </div>
+
+      <div style="margin-top: 8px; display: flex; align-items: center; gap: 6px;">
+        <input type="checkbox" id="twoColAutoBullet" checked style="cursor:pointer;">
+        <label for="twoColAutoBullet" style="margin:0; font-size:11.5px; font-weight:normal; cursor:pointer;">自動在每行開頭加上項目符號（• ）</label>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-tool" onclick="closeTwoColModal()">取消</button>
+        <button class="btn-tool twocol-btn" onclick="confirmInsertTwoCol()">確定插入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. 樹狀階層結構 (Tree Structure) Modal -->
+  <div id="treeModal" class="modal-overlay">
+    <div class="modal" style="max-width: 540px;">
+      <h3>插入樹狀階層結構圖 (&lt;pre&gt;)</h3>
+      <p style="font-size: 11px; color: var(--muted); margin: 0 0 6px 0;">使用<b>空白鍵縮排</b>（每 2 格或 4 格代表一層），自動轉為 <code>├──</code>、<code>└──</code>：</p>
+      
+      <div class="callout-presets">
+        <button class="callout-preset-chip" onclick="setTreePreset('org')">👥 組織分工架構</button>
+        <button class="callout-preset-chip" onclick="setTreePreset('dir')">📁 專案目錄樹</button>
+      </div>
+
+      <div class="two-col-grid">
+        <div>
+          <label style="margin-top:0;">縮排輸入區：</label>
+          <textarea id="treeRawInput" class="input-field" style="height: 130px; font-family: monospace; margin-bottom: 0;" oninput="updateTreePreview()">Tổng phụ trách
+  Nhóm A (Ca sáng)
+    Thành viên 1
+    Thành viên 2
+  Nhóm B (Ca chiều)</textarea>
+        </div>
+        <div>
+          <label style="margin-top:0; color:#4ade80;">自動轉換預覽：</label>
+          <div id="treeLivePreview" class="tree-preview-box"></div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-tool" onclick="closeTreeModal()">取消</button>
+        <button class="btn-tool tree-btn" onclick="confirmInsertTree()">確定插入</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const input = document.getElementById('inputText');
+
+    const colorState = {
+      text: '#FFD700',
+      h3: '#6699FF',
+      tag: '#50FA7B'
+    };
+    let activeColorTarget = 'text';
+
+    let currentTableData = [
+      ['類型', '全部', '正常', '異常'],
+      ['總次數', '2970', '1321', '1649'],
+      ['平均(次/分鐘)', '3', '2', '2'],
+      ['最高(次/分鐘)', '37', '11', '37'],
+      ['帳號數量', '1642', '882', '760']
+    ];
+
+    function insertTextWithUndo(textToInsert) {
+      input.focus();
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      const success = document.execCommand('insertText', false, textToInsert);
+      
+      if (!success) {
+        const val = input.value;
+        input.value = val.substring(0, start) + textToInsert + val.substring(end);
+        input.selectionStart = input.selectionEnd = start + textToInsert.length;
+      }
+      updatePreview();
+    }
+
+    function applyWrap(startTag, endTag) {
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      const text = input.value;
+      const selected = text.substring(start, end);
+
+      if (selected.length > 0) {
+        insertTextWithUndo(startTag + selected + endTag);
+      } else {
+        insertTextWithUndo(startTag + '文字' + endTag);
+      }
+    }
+
+    function openColorModal(target) {
+      activeColorTarget = target;
+      const titles = { text: '選擇字體顏色 (HEX)', h3: '選擇 H3 標題顏色 (HEX)', tag: '選擇暗底文字顏色 (HEX)' };
+      document.getElementById('colorModalTitle').innerText = titles[target];
+      
+      const currentColor = colorState[target];
+      document.getElementById('modalHexInput').value = currentColor;
+      document.getElementById('modalNativePicker').value = currentColor;
+      
+      document.getElementById('colorModal').style.display = 'flex';
+    }
+
+    function closeColorModal() {
+      document.getElementById('colorModal').style.display = 'none';
+    }
+
+    function syncPickerFromHex(hex) {
+      if (/^#[0-9A-F]{6}$/i.test(hex)) {
+        document.getElementById('modalNativePicker').value = hex;
+      }
+    }
+
+    function syncHexFromPicker(color) {
+      document.getElementById('modalHexInput').value = color.toUpperCase();
+    }
+
+    function setHexValue(hex) {
+      document.getElementById('modalHexInput').value = hex;
+      document.getElementById('modalNativePicker').value = hex;
+    }
+
+    function confirmColorSelect() {
+      let hex = document.getElementById('modalHexInput').value.trim();
+      if (!hex.startsWith('#')) hex = '#' + hex;
+      
+      if (!/^#[0-9A-F]{6}$/i.test(hex)) {
+        alert('請輸入正確的 6 位 HEX 色碼（例如：#6699FF）');
+        return;
+      }
+
+      hex = hex.toUpperCase();
+      colorState[activeColorTarget] = hex;
+
+      if (activeColorTarget === 'text') {
+        document.getElementById('textBoxPreview').style.background = hex;
+        document.getElementById('textColorHex').innerText = hex;
+      } else if (activeColorTarget === 'h3') {
+        document.getElementById('h3BoxPreview').style.background = hex;
+        document.getElementById('h3ColorHex').innerText = hex;
+      } else if (activeColorTarget === 'tag') {
+        document.getElementById('tagBoxPreview').style.background = hex;
+        document.getElementById('tagColorHex').innerText = hex;
+        const btn = document.getElementById('tagBtn');
+        btn.style.color = hex;
+        btn.style.borderColor = hex;
+      }
+
+      closeColorModal();
+    }
+
+    function openLinkModal() {
+      const selected = input.value.substring(input.selectionStart, input.selectionEnd);
+      document.getElementById('linkText').value = selected || '';
+      document.getElementById('linkUrl').value = '';
+      document.getElementById('linkModal').style.display = 'flex';
+    }
+
+    function closeLinkModal() {
+      document.getElementById('linkModal').style.display = 'none';
+    }
+
+    function confirmInsertLink() {
+      const text = document.getElementById('linkText').value.trim() || '連結';
+      const url = document.getElementById('linkUrl').value.trim() || '#';
+      insertTextWithUndo(`<a href="${url}">${text}</a>`);
+      closeLinkModal();
+    }
+
+    function openBlockCodeModal() {
+      const selected = input.value.substring(input.selectionStart, input.selectionEnd);
+      document.getElementById('blockCodeInput').value = selected || '';
+      document.getElementById('codeModal').style.display = 'flex';
+    }
+
+    function closeBlockCodeModal() {
+      document.getElementById('codeModal').style.display = 'none';
+    }
+
+    function confirmInsertBlockCode() {
+      const code = document.getElementById('blockCodeInput').value;
+      if (code) {
+        insertTextWithUndo(`\n<pre><code>${code}</code></pre>\n`);
+      }
+      closeBlockCodeModal();
+    }
+
+    function openDetailsModal() {
+      const selected = input.value.substring(input.selectionStart, input.selectionEnd);
+      document.getElementById('detailsSummary').value = '';
+      document.getElementById('detailsContent').value = selected || '';
+      document.getElementById('detailsModal').style.display = 'flex';
+    }
+
+    function closeDetailsModal() {
+      document.getElementById('detailsModal').style.display = 'none';
+    }
+
+    function confirmInsertDetails() {
+      const summary = document.getElementById('detailsSummary').value.trim() || '標題';
+      const content = document.getElementById('detailsContent').value.trim() || '內容';
+      const formattedDetails = `<details>\n  <summary>${summary}</summary>\n  ${content}\n</details>\n`;
+      insertTextWithUndo(formattedDetails);
+      closeDetailsModal();
+    }
+
+    /* Callout Box 相關邏輯 */
+    function openCalloutModal() {
+      const selected = input.value.substring(input.selectionStart, input.selectionEnd);
+      document.getElementById('calloutHexInput').value = '#F9AB00';
+      document.getElementById('calloutNativePicker').value = '#F9AB00';
+      document.getElementById('calloutTitleInput').value = 'LƯU Ý QUAN TRỌNG';
+      document.getElementById('calloutContentInput').value = selected || '';
+      document.getElementById('calloutModal').style.display = 'flex';
+    }
+
+    function closeCalloutModal() {
+      document.getElementById('calloutModal').style.display = 'none';
+    }
+
+    function setCalloutPreset(hex, title) {
+      document.getElementById('calloutHexInput').value = hex;
+      document.getElementById('calloutNativePicker').value = hex;
+      document.getElementById('calloutTitleInput').value = title;
+    }
+
+    function syncCalloutPicker(hex) {
+      if (/^#[0-9A-F]{6}$/i.test(hex)) {
+        document.getElementById('calloutNativePicker').value = hex;
+      }
+    }
+
+    function syncCalloutHex(color) {
+      document.getElementById('calloutHexInput').value = color.toUpperCase();
+    }
+
+    function confirmInsertCallout() {
+      let hex = document.getElementById('calloutHexInput').value.trim();
+      if (!hex.startsWith('#')) hex = '#' + hex;
+      if (!/^#[0-9A-F]{6}$/i.test(hex)) {
+        alert('請輸入正確的 6 位 HEX 色碼（例如：#F9AB00）');
+        return;
+      }
+      hex = hex.toUpperCase();
+
+      const title = document.getElementById('calloutTitleInput').value.trim() || 'LƯU Ý QUAN TRỌNG';
+      const rawContent = document.getElementById('calloutContentInput').value.trim() || '請輸入內容';
+      const formattedContent = rawContent.replace(/\n/g, '<br>');
+
+      const calloutHTML = `\n<table><tr><td><font color="${hex}"><b>┃ ${title}</b></font><br>${formattedContent}</td></tr></table>\n`;
+      insertTextWithUndo(calloutHTML);
+      closeCalloutModal();
+    }
+
+    /* 雙欄對照框 (Two-Column Comparison) 相關邏輯 */
+    function openTwoColModal() {
+      document.getElementById('twoColModal').style.display = 'flex';
+    }
+
+    function closeTwoColModal() {
+      document.getElementById('twoColModal').style.display = 'none';
+    }
+
+    function setTwoColPreset(lTitle, lItems, rTitle, rItems) {
+      document.getElementById('leftColTitle').value = lTitle;
+      document.getElementById('leftColItems').value = lItems;
+      document.getElementById('rightColTitle').value = rTitle;
+      document.getElementById('rightColItems').value = rItems;
+    }
+
+    function formatColLines(rawText, addBullet) {
+      const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      if (lines.length === 0) return '';
+      return lines.map(line => {
+        if (addBullet && !line.startsWith('•') && !line.startsWith('-') && !line.startsWith('*')) {
+          return `• ${line}`;
+        }
+        return line;
+      }).join('<br>');
+    }
+
+    function confirmInsertTwoCol() {
+      const lTitle = document.getElementById('leftColTitle').value.trim() || '✅ Nên làm:';
+      const rTitle = document.getElementById('rightColTitle').value.trim() || '❌ Tránh làm:';
+      const addBullet = document.getElementById('twoColAutoBullet').checked;
+
+      const lBody = formatColLines(document.getElementById('leftColItems').value, addBullet);
+      const rBody = formatColLines(document.getElementById('rightColItems').value, addBullet);
+
+      const leftCell = `<b>${lTitle}</b>${lBody ? '<br>' + lBody : ''}`;
+      const rightCell = `<b>${rTitle}</b>${rBody ? '<br>' + rBody : ''}`;
+
+      const twoColHTML = `\n<table><tr><td>${leftCell}</td><td>${rightCell}</td></tr></table>\n`;
+      insertTextWithUndo(twoColHTML);
+      closeTwoColModal();
+    }
+
+    /* 樹狀階層結構 (Tree Structure) 相關邏輯 */
+    function openTreeModal() {
+      const selected = input.value.substring(input.selectionStart, input.selectionEnd).trim();
+      if (selected) {
+        document.getElementById('treeRawInput').value = selected;
+      }
+      updateTreePreview();
+      document.getElementById('treeModal').style.display = 'flex';
+    }
+
+    function closeTreeModal() {
+      document.getElementById('treeModal').style.display = 'none';
+    }
+
+    function setTreePreset(type) {
+      if (type === 'org') {
+        document.getElementById('treeRawInput').value = `Tổng phụ trách\n  Nhóm A (Ca sáng)\n    Thành viên 1\n    Thành viên 2\n  Nhóm B (Ca chiều)`;
+      } else if (type === 'dir') {
+        document.getElementById('treeRawInput').value = `project-root/\n  src/\n    components/\n      Header.js\n      Footer.js\n    index.js\n  README.md`;
+      }
+      updateTreePreview();
+    }
+
+    function buildAsciiTree(rawText) {
+      if (!rawText.trim()) return '';
+      if (/[├└│]──/.test(rawText)) {
+        return rawText.trim();
+      }
+
+      const rawLines = rawText.split('\n').filter(l => l.trim().length > 0);
+      const nodes = rawLines.map(line => {
+        const leadingSpaces = line.match(/^\s*/)[0].replace(/\t/g, '  ').length;
+        return { indent: leadingSpaces, text: line.trim(), depth: 0 };
+      });
+
+      const indentLevels = [];
+      nodes.forEach(node => {
+        let idx = indentLevels.indexOf(node.indent);
+        if (idx === -1) {
+          indentLevels.push(node.indent);
+          indentLevels.sort((a, b) => a - b);
+          idx = indentLevels.indexOf(node.indent);
+        }
+        node.depth = idx;
+      });
+
+      const resultLines = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const curr = nodes[i];
+        if (curr.depth === 0) {
+          resultLines.push(curr.text);
+          continue;
+        }
+
+        let isLast = true;
+        for (let j = i + 1; j < nodes.length; j++) {
+          if (nodes[j].depth < curr.depth) break;
+          if (nodes[j].depth === curr.depth) {
+            isLast = false;
+            break;
+          }
+        }
+
+        let prefix = '';
+        for (let d = 1; d < curr.depth; d++) {
+          let ancestorHasNext = false;
+          for (let j = i + 1; j < nodes.length; j++) {
+            if (nodes[j].depth < d) break;
+            if (nodes[j].depth === d) {
+              ancestorHasNext = true;
+              break;
+            }
+          }
+          prefix += ancestorHasNext ? '│   ' : '    ';
+        }
+
+        const connector = isLast ? '└── ' : '├── ';
+        resultLines.push(prefix + connector + curr.text);
+      }
+
+      return resultLines.join('\n');
+    }
+
+    function updateTreePreview() {
+      const raw = document.getElementById('treeRawInput').value;
+      document.getElementById('treeLivePreview').innerText = buildAsciiTree(raw);
+    }
+
+    function confirmInsertTree() {
+      const raw = document.getElementById('treeRawInput').value;
+      const treeStr = buildAsciiTree(raw);
+      if (treeStr) {
+        insertTextWithUndo(`\n<pre>${treeStr}</pre>\n`);
+      }
+      closeTreeModal();
+    }
+
+    function applyCustomColor() {
+      applyWrap(`<font color="${colorState.text}">`, '</font>');
+    }
+
+    function applyCustomH3() {
+      applyWrap(`<h3><font color="${colorState.h3}">`, '</font></h3>');
+    }
+
+    function applyCustomCodeTag() {
+      applyWrap(`<code><font color="${colorState.tag}">`, '</font></code>');
+    }
+
+    function insertHr() {
+      insertTextWithUndo("\n---\n");
+    }
+
+    function openTableModal() {
+      renderTableEditor();
+      document.getElementById('tableModal').style.display = 'flex';
+    }
+
+    function closeTableModal() {
+      document.getElementById('tableModal').style.display = 'none';
+    }
+
+    function renderTableEditor() {
+      let html = '<table class="table-editor">';
+      currentTableData.forEach((row, rIdx) => {
+        html += '<tr>';
+        row.forEach((cell, cIdx) => {
+          const isHeader = (rIdx === 0);
+          const tag = isHeader ? 'th' : 'td';
+          html += `<${tag}><input type="text" value="${cell}" oninput="updateCellData(${rIdx}, ${cIdx}, this.value)"></${tag}>`;
+        });
+        html += '</tr>';
+      });
+      html += '</table>';
+      document.getElementById('tableEditorContainer').innerHTML = html;
+    }
+
+    function updateCellData(r, c, val) {
+      currentTableData[r][c] = val;
+    }
+
+    function addTableRow() {
+      const colCount = currentTableData[0].length;
+      const newRow = new Array(colCount).fill('');
+      currentTableData.push(newRow);
+      renderTableEditor();
+    }
+
+    function addTableCol() {
+      currentTableData.forEach((row, idx) => {
+        row.push(idx === 0 ? `標題${row.length + 1}` : '');
+      });
+      renderTableEditor();
+    }
+
+    function confirmInsertTable() {
+      let formattedTableHTML = '<table border="1">\n';
+      currentTableData.forEach((row, rIdx) => {
+        formattedTableHTML += '  <tr>\n';
+        row.forEach((cell) => {
+          const tag = (rIdx === 0) ? 'th' : 'td';
+          formattedTableHTML += `    <${tag}>${cell}</${tag}>\n`;
+        });
+        formattedTableHTML += '  </tr>\n';
+      });
+      formattedTableHTML += '</table>\n';
+
+      insertTextWithUndo("\n" + formattedTableHTML);
+      closeTableModal();
+    }
+
+    function processTextToHTML(text) {
+      if (!text) return '';
+      
+      let html = text;
+
+      html = html.replace(/^---$/gm, '<hr>');
+
+      const protectedBlocks = [];
+      html = html.replace(/<(table|pre|blockquote|details)[\s\S]*?<\/\1>/gi, (match) => {
+        protectedBlocks.push(match);
+        return `___PROTECTED_BLOCK_${protectedBlocks.length - 1}___`;
+      });
+
+      html = html.replace(/\n/g, '<br>');
+
+      protectedBlocks.forEach((block, index) => {
+        const lowerBlock = block.toLowerCase();
+        let processedBlock = block;
+        
+        if (lowerBlock.startsWith('<table')) {
+          processedBlock = block.replace(/>\s+</g, '><').trim();
+        } else if (lowerBlock.startsWith('<details')) {
+          processedBlock = block
+            .replace(/<details>\s*<summary>/gi, '<details><summary>')
+            .replace(/<\/summary>\s*/gi, '</summary>')
+            .replace(/\s*<\/details>/gi, '</details>')
+            .replace(/\n\s*/g, '<br>');
+        }
+        
+        html = html.replace(`___PROTECTED_BLOCK_${index}___`, processedBlock);
+      });
+
+      html = html.replace(/<\/details>(?:\s*<br>\s*)+/gi, '</details>');
+
+      return html;
+    }
+
+    function updatePreview() {
+      const html = processTextToHTML(input.value);
+      document.getElementById('preview').innerHTML = html;
+    }
+
+    function generateOutput() {
+      const html = processTextToHTML(input.value);
+      document.getElementById('outputText').value = html ? '/html ' + html : '';
+    }
+
+    function copyOutput() {
+      const output = document.getElementById('outputText');
+      const copyBtn = document.getElementById('copyBtn');
+
+      if (!output.value) return;
+
+      output.select();
+      output.setSelectionRange(0, 99999);
+
+      let isSuccess = false;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(output.value).then(() => {
+          showCopySuccess();
+        }).catch(() => {
+          fallbackCopy();
+        });
+      } else {
+        fallbackCopy();
+      }
+
+      function fallbackCopy() {
+        try {
+          isSuccess = document.execCommand('copy');
+          if (isSuccess) {
+            showCopySuccess();
+          } else {
+            alert('複製失敗，請手動全選（Ctrl+A）複製輸出框內容。');
+          }
+        } catch (err) {
+          alert('複製失敗，請手動全選（Ctrl+A）複製輸出框內容。');
+        }
+      }
+
+      function showCopySuccess() {
+        copyBtn.innerText = '已複製！';
+        copyBtn.classList.add('copied');
+        setTimeout(() => {
+          copyBtn.innerText = '複製指令';
+          copyBtn.classList.remove('copied');
+        }, 2000);
+      }
+    }
+
+    input.addEventListener('input', updatePreview);
+  </script>
+
+</body>
+</html>
