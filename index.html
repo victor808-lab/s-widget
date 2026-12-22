@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sable Team Widget</title>
+<title>Sable Team Widget (Synced)</title>
 <style>
   :root {
     --bg: #15191e;
@@ -19,18 +19,15 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); padding: 10px; font-size: 13px; }
   
-  /* Tabs */
   .tabs { display: flex; gap: 6px; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
   .tab-btn {
     flex: 1; padding: 6px 8px; background: var(--card); color: var(--muted);
-    border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px;
-    transition: 0.15s;
+    border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; transition: 0.15s;
   }
   .tab-btn.active { background: var(--accent); color: #0b1411; border-color: var(--accent); }
   .panel { display: none; }
   .panel.active { display: block; }
 
-  /* Common UI */
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
   input[type="text"], input[type="number"], select, textarea {
     background: var(--bg); border: 1px solid var(--border); color: var(--text);
@@ -47,7 +44,10 @@
   .btn-ghost:hover { background: #303945; }
   .btn-danger { background: rgba(248, 81, 73, 0.15); color: var(--danger); border: 1px solid rgba(248, 81, 73, 0.4); }
 
-  /* Checklist */
+  .status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin-right: 4px; }
+  .status-dot.online { background: var(--accent); }
+  .status-dot.error { background: var(--danger); }
+
   .progress-wrap { background: var(--bg); height: 6px; border-radius: 4px; overflow: hidden; margin: 6px 0 10px; }
   .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
   .add-row { display: flex; gap: 6px; margin-bottom: 8px; }
@@ -63,7 +63,6 @@
   .todo-del:hover { color: var(--danger); }
   .footer-actions { display: flex; justify-content: space-between; margin-top: 8px; gap: 6px; }
 
-  /* Countdown */
   .timer-display {
     font-size: 36px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums;
     padding: 14px 0; letter-spacing: 1px; color: var(--accent);
@@ -74,7 +73,6 @@
   .preset-row { display: flex; gap: 5px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
   .timer-controls { display: flex; gap: 6px; justify-content: center; }
 
-  /* Quick HTML Helper */
   .row-2 { display: flex; gap: 6px; margin-bottom: 6px; }
   .row-2 > * { flex: 1; }
   textarea { width: 100%; height: 70px; resize: vertical; margin-bottom: 6px; }
@@ -95,8 +93,8 @@
 <!-- TAB 1: CHECKLIST -->
 <div id="checklist" class="panel active">
   <div class="card">
-    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);">
-      <span>Tiến độ hoàn thành</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted);">
+      <span><i class="status-dot" id="sync-dot"></i><span id="sync-text">Đang kết nối...</span></span>
       <span id="progress-text">0/0 (0%)</span>
     </div>
     <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
@@ -120,7 +118,6 @@
   <div class="card">
     <input type="text" id="timer-label" placeholder="Nhãn sự kiện (VD: Bảo trì / Check API / Giao ca)" style="width:100%; text-align:center;">
     <div class="timer-display" id="timer-display">15:00</div>
-
     <div class="preset-row">
       <button class="btn btn-ghost" onclick="setTimer(5)">5p</button>
       <button class="btn btn-ghost" onclick="setTimer(15)">15p</button>
@@ -129,7 +126,6 @@
       <input type="number" id="custom-min" placeholder="Phút" style="width:60px;" min="1" max="999">
       <button class="btn btn-ghost" onclick="setCustomTimer()">Đặt</button>
     </div>
-
     <div class="timer-controls">
       <button class="btn btn-primary" id="start-btn" onclick="toggleTimer()">▶ Bắt đầu</button>
       <button class="btn btn-ghost" onclick="resetTimer()">↺ Đặt lại</button>
@@ -157,6 +153,10 @@
 <div class="toast" id="toast">Đã copy vào bộ nhớ tạm!</div>
 
 <script>
+  // ===== CẤU HÌNH FIREBASE ĐÃ GẮN SẴN =====
+  const FIREBASE_URL = "https://sable-widget-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const DB_PATH = `${FIREBASE_URL}/sable_checklist.json`;
+
   // --- TAB SWITCHING ---
   function switchTab(id, btn) {
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -172,16 +172,42 @@
     setTimeout(() => t.style.display = 'none', 1800);
   }
 
-  // --- CHECKLIST LOGIC ---
-  let todos = JSON.parse(localStorage.getItem('sable_widget_todos') || 'null') || [
-    { text: 'Kiểm tra lịch trực & nhân sự nhận ca', done: false },
-    { text: 'Đối soát log / vé tồn đọng', done: false },
-    { text: 'Xác nhận trạng thái hệ thống ổn định', done: false }
-  ];
+  function setSyncStatus(state, text) {
+    const dot = document.getElementById('sync-dot');
+    dot.className = 'status-dot ' + state;
+    document.getElementById('sync-text').textContent = text;
+  }
 
-  function saveTodos() {
-    localStorage.setItem('sable_widget_todos', JSON.stringify(todos));
+  // --- CHECKLIST SYNC (REST API) ---
+  let todos = [];
+
+  async function fetchTodos() {
+    try {
+      const res = await fetch(DB_PATH);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      todos = Array.isArray(data) ? data : (data ? Object.values(data) : []);
+      renderTodos();
+      setSyncStatus('online', 'Đã đồng bộ');
+    } catch (err) {
+      setSyncStatus('error', 'Lỗi kết nối DB');
+    }
+  }
+
+  async function saveTodos() {
     renderTodos();
+    try {
+      setSyncStatus('', 'Đang lưu...');
+      const res = await fetch(DB_PATH, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(todos)
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      setSyncStatus('online', 'Đã đồng bộ');
+    } catch (err) {
+      setSyncStatus('error', 'Lưu thất bại');
+    }
   }
 
   function renderTodos() {
@@ -194,7 +220,7 @@
       div.className = 'todo-item' + (item.done ? ' done' : '');
       div.innerHTML = `
         <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleTodo(${idx})">
-        <span>${item.text.replace(/</g, '&lt;')}</span>
+        <span>${String(item.text).replace(/</g, '&lt;')}</span>
         <button class="todo-del" onclick="delTodo(${idx})">×</button>
       `;
       list.appendChild(div);
@@ -234,7 +260,9 @@
     showToast('Đã copy danh sách trạng thái!');
   }
 
-  renderTodos();
+  // Tải lần đầu & tự đồng bộ lại mỗi 5 giây
+  fetchTodos();
+  setInterval(fetchTodos, 5000);
 
   // --- TIMER LOGIC ---
   let defaultSeconds = 15 * 60;
@@ -321,14 +349,8 @@
     const type = document.getElementById('fmt-type').value;
     const title = document.getElementById('fmt-title').value.trim() || 'THÔNG BÁO';
     const body = document.getElementById('fmt-body').value.trim().replace(/\n/g, '<br>');
-    const colors = {
-      info: '#388bfd',
-      success: '#0dbd8b',
-      warn: '#d29922',
-      danger: '#f85149'
-    };
-    const c = colors[type];
-    const cmd = `/html <blockquote><font color="${c}"><b>【${title}】</b></font><br>${body}</blockquote>`;
+    const colors = { info: '#388bfd', success: '#0dbd8b', warn: '#d29922', danger: '#f85149' };
+    const cmd = `/html <blockquote><font color="${colors[type]}"><b>【${title}】</b></font><br>${body}</blockquote>`;
     navigator.clipboard.writeText(cmd);
     showToast('Đã copy lệnh /html!');
   }
