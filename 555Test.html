@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sable All-in-One Widget</title>
+<title>555 Test - Sable Widget</title>
 <style>
   :root {
     --bg: #15191e;
@@ -319,10 +319,10 @@
   <div class="toast" id="toast">Đã copy!</div>
 
 <script>
-  // ===== CẤU HÌNH FIREBASE =====
+  // ===== CẤU HÌNH FIREBASE RIÊNG CHO 555 TEST =====
   const FIREBASE_URL = "https://sable-widget-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const TODO_DB = `${FIREBASE_URL}/sable_checklist.json`;
-  const NOTE_DB = `${FIREBASE_URL}/sable_notes.json`;
+  const TODO_DB = `${FIREBASE_URL}/555test_checklist.json`;
+  const NOTE_DB = `${FIREBASE_URL}/555test_notes.json`;
 
   function switchTab(id, btn) {
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -657,7 +657,6 @@
 
   // ==================== TAB 3.3: DIFF CHECKER (CHAR LEVEL) ====================
   function diffChars(a, b) {
-    // Tối ưu tiền tố & hậu tố chung trước khi chạy LCS để mượt với text/log dài
     let prefix = 0;
     while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
     let suffix = 0;
@@ -671,7 +670,6 @@
 
     if (midA.length === 0 && midB.length === 0) return `<span class="diff-same">${escapeHtml(head)}</span>`;
 
-    // Nếu đoạn khác quá lớn thì tô khối để tránh treo trình duyệt
     if (midA.length * midB.length > 40000) {
       return `<span class="diff-same">${escapeHtml(head)}</span>` +
              (midA ? `<span class="diff-del">${escapeHtml(midA)}</span>` : '') +
